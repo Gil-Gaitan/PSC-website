@@ -8,7 +8,7 @@ browser ──HTTPS──► Cloudflare ──tunnel──► cloudflared on g-u
   web   gunicorn serving the Flask app, port 5000 in the container  ◄──┘
 ```
 
-**Moving off Render.** Until the cutover, Render still serves the site from its `psc-web-services` service. [Move from Render](#move-from-render) lists the steps in order.
+**Moved off Render on 2026-12-12.** Render's `psc-web-services` stays up until 2026-12-15 for visitors whose resolvers still remember the old nameservers. [Move from Render](#move-from-render) has the steps and what is left.
 
 | | |
 |---|---|
@@ -18,7 +18,7 @@ browser ──HTTPS──► Cloudflare ──tunnel──► cloudflared on g-u
 | Tunnel | `antdunks`, shared with antdunks and Drop Your Beat |
 | Address | `https://www.plantseedscook.com`. `app.py` redirects the bare domain there. |
 | Data | None. Pages come from `content/*.py` and `templates/`, so there is nothing to back up. |
-| Cloudflare | SSL/TLS → Edge Certificates → **Always Use HTTPS** is on, because the app speaks plain HTTP behind the tunnel. |
+| Cloudflare | SSL/TLS → Edge Certificates → **Always Use HTTPS** is on, because the app speaks plain HTTP behind the tunnel. Caching → Configuration → **Browser Cache TTL** is "Respect Existing Headers", so the app's `no-cache` on CSS, JS and images reaches browsers and a deploy shows on the next page load. |
 
 ---
 
@@ -76,28 +76,28 @@ To remove a hostname: delete its two lines with `sudoedit /etc/cloudflared/confi
 
 ## Move from Render
 
-This is done once. Steps 1 to 3 can each be undone without downtime; step 4 moves visitors.
+This is done once. Steps 1 to 4 were done on 2026-12-12; step 5 is what is left.
 
-1. **Move DNS to Cloudflare.** Done on 2026-12-12. Cloudflare imported all 13 of SiteGround's records, every one set to DNS only, and the nameservers at SiteGround now point at Cloudflare.
+1. **Move DNS to Cloudflare.** Done. Cloudflare imported all 13 of SiteGround's records, every one set to DNS only, and the nameservers at SiteGround now point at Cloudflare.
    - The zone also carries the domain's Fastmail email: MX records for the apex and for `*`, the SPF record, the `fm1`, `fm2` and `fm3._domainkey` CNAMEs and `_dmarc`. Never proxy or delete them.
-   - To undo: put SiteGround's nameservers back. Its zone still holds the same records.
-2. **Set up `g-unit`** as in [First-time setup](#first-time-setup-on-g-unit). To undo: `docker compose down`. Nothing else on the server is affected.
-3. **Rehearse.** Add `next.plantseedscook.com` as in [Tunnel routes](#tunnel-routes).
-   - Open `https://next.plantseedscook.com` and click through Home, About, Projects, Team and `/dropabeat`.
+   - The import set some records to Proxied, the DKIM CNAMEs among them. A proxied DKIM record breaks mail signing, so check every record's proxy status before switching nameservers.
+   - Resolvers may keep the old nameservers for up to 48 hours, so some can ask SiteGround until 2026-12-15. Its zone still holds the old records, pointing at Render; leave it alone.
+2. **Set up `g-unit`** as in [First-time setup](#first-time-setup-on-g-unit). Done.
+3. **Rehearse** on `next.plantseedscook.com`, added as in [Tunnel routes](#tunnel-routes). Done, then removed again.
+   - Every page and asset matched the live site byte for byte.
    - On `g-unit`, `curl -sI -H 'Host: plantseedscook.com' http://127.0.0.1:8082/team` shows `301` and `location: https://www.plantseedscook.com/team`.
-   - To undo: remove the hostname.
-4. **Cut over** at any time; there is no data to copy.
+4. **Cut over.** Done. There is no data to copy.
    1. On `g-unit`, add ingress rules for `plantseedscook.com` and `www.plantseedscook.com` as in step 1 of [Tunnel routes](#tunnel-routes): run the `sed` line once per hostname, then validate and restart once. Visitors see no change yet, because DNS still points at Render.
-   2. In Cloudflare DNS, delete the `A @` record (Render's `216.24.57.1`) and the `CNAME www` record (`psc-web-services.onrender.com`). Straight away, add `CNAME @` and `CNAME www` to the tunnel as in step 2 of [Tunnel routes](#tunnel-routes), both **Proxied**. Cloudflare flattens the CNAME at the apex. Leave the email records alone.
+   2. In Cloudflare DNS, edit the `CNAME www` record: target `<tunnel-id>.cfargotunnel.com`, **Proxied**. Edit the `A @` record the same way, changing its type to `CNAME` in the edit form; Cloudflare replaces the record in one save, so there is no gap. Cloudflare flattens the CNAME at the apex. Leave the email records alone.
    3. Check:
       - `curl -sI https://www.plantseedscook.com` shows `server: cloudflare` and no `rndr-id` header.
       - `curl -sI https://plantseedscook.com` shows `301` to `https://www.plantseedscook.com/`.
       - `curl -sI http://www.plantseedscook.com` redirects to `https://`.
       - `docker compose logs --tail 20 web` shows your requests.
-   4. Render → `psc-web-services` → Settings → Suspend. Remove the `next` hostname as in [Tunnel routes](#tunnel-routes).
-   - To undo: delete the two tunnel DNS records, re-add the Render records (DNS only) and resume the Render service. The ingress rules can stay.
-5. **Clean up** after a few quiet days.
-   - Render: delete `psc-web-services`.
+   4. Remove the `next` hostname as in [Tunnel routes](#tunnel-routes).
+   - To undo: point the two records back at Render (`A @ 216.24.57.1` and `CNAME www psc-web-services.onrender.com`, DNS only) while the Render service still runs. The ingress rules can stay.
+5. **Clean up.**
+   - Render: suspend `psc-web-services` (Settings → Suspend) on 2026-12-15 or later, not before: until then some resolvers can still send visitors there. Delete it after a few quiet days.
    - DNS: `ftp` (a CNAME to the apex, left over from SiteGround) and `ssh` came across as they were. Delete each one once you know nothing uses it.
 
 ---
@@ -108,5 +108,6 @@ This is done once. Steps 1 to 3 can each be undone without downtime; step 4 move
 |---|---|
 | Cloudflare shows 502 or "Bad gateway" | `docker compose ps` and `curl -I http://127.0.0.1:8082/`. `sudo cloudflared --config /etc/cloudflared/config.yml tunnel ingress rule https://www.plantseedscook.com` must show `http://localhost:8082`. |
 | A hostname returns a bare 404 | Its ingress rule is missing, or sits below the final `http_status:404` rule. |
+| A CSS, JS or image file returns 404 right after a route was added | Cloudflare cached the tunnel's earlier 404 for a few minutes (`cf-cache-status: HIT`). Wait, or Caching → Configuration → Purge Cache → Custom Purge with the file's URL. |
 | `deploy.sh` stops while waiting for `psc-web` | `docker compose logs --tail 50 web` |
 | Mail to the domain stops arriving | Cloudflare → DNS → Records: the MX, SPF, DKIM and DMARC records must be there and set to DNS only. |
