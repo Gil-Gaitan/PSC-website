@@ -98,7 +98,7 @@ This is done once. Steps 1 to 4 were done on 2026-12-12; step 5 is what is left.
    - To undo: point the two records back at Render (`A @ 216.24.57.1` and `CNAME www psc-web-services.onrender.com`, DNS only) while the Render service still runs. The ingress rules can stay.
 5. **Clean up.**
    - Render: suspend `psc-web-services` (Settings → Suspend) on 2026-12-15 or later, not before: until then some resolvers can still send visitors there. Delete it after a few quiet days.
-   - DNS: `ftp` (a CNAME to the apex, left over from SiteGround) and `ssh` came across as they were. Delete each one once you know nothing uses it.
+   - DNS: `ftp`, a CNAME to the apex left over from SiteGround, was deleted on 2026-12-12. Cloudflare had flagged it as exposing an address behind a proxied record. `ssh` came across as it was; delete it once you know nothing uses it.
 
 ---
 
