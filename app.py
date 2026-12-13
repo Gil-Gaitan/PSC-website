@@ -1,9 +1,22 @@
-from flask import Flask, render_template
+from flask import Flask, redirect, render_template, request
 from content.projects_data import PROJECTS
 from content.team_data import TEAM_MEMBERS
 from content.dropabeat_data import DEFAULT_TRACKS
 from content.apps_data import APPS
 app = Flask(__name__, static_folder="static", static_url_path="/static")
+
+# The site's address is www. Send the bare domain there with a permanent redirect,
+# keeping the path and query string.
+APEX_HOST = "plantseedscook.com"
+CANONICAL_ORIGIN = "https://www.plantseedscook.com"
+
+
+@app.before_request
+def redirect_apex_to_www():
+    if request.host.partition(":")[0].lower() == APEX_HOST:
+        query = request.query_string.decode()
+        target = CANONICAL_ORIGIN + request.path + ("?" + query if query else "")
+        return redirect(target, code=301)
 
 
 @app.route("/")

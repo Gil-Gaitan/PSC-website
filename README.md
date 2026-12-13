@@ -69,14 +69,15 @@ python run_dev.py
 ### Docker (Optional)
 
 ```bash
-docker build -t plantseedscook .
-docker run -p 5000:5000 plantseedscook
+docker compose up --build
 ```
+
+This runs the production image (gunicorn) at `http://127.0.0.1:8082`.
 
 ### Notes
 
 - Development server runs on port 5000 by default
-- The site deploys automatically to Render when changes are pushed to `main` branch
+- Production runs on the `g-unit` home server behind a Cloudflare Tunnel. Deploys are manual: `bash scripts/deploy.sh` on the server. See [DEPLOY.md](DEPLOY.md).
 - Project and team data can be easily updated via `projects_data.py` and `team_data.py`
 
 ## License
