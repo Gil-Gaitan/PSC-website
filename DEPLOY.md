@@ -8,7 +8,7 @@ browser ──HTTPS──► Cloudflare ──tunnel──► cloudflared on g-u
   web   gunicorn serving the Flask app, port 5000 in the container  ◄──┘
 ```
 
-**Moved off Render on 2026-12-12.** Render's `psc-web-services` stays up until 2026-12-15 for visitors whose resolvers still remember the old nameservers. [Move from Render](#move-from-render) has the steps and what is left.
+**Moved off Render on 2026-12-12.** Render's `psc-web-services` has been suspended since 2026-12-21 and is still to be deleted. [Move from Render](#move-from-render) has the steps and what is left.
 
 | | |
 |---|---|
@@ -95,10 +95,10 @@ This is done once. Steps 1 to 4 were done on 2026-12-12; step 5 is what is left.
       - `curl -sI http://www.plantseedscook.com` redirects to `https://`.
       - `docker compose logs --tail 20 web` shows your requests.
    4. Remove the `next` hostname as in [Tunnel routes](#tunnel-routes).
-   - To undo: point the two records back at Render (`A @ 216.24.57.1` and `CNAME www psc-web-services.onrender.com`, DNS only) while the Render service still runs. The ingress rules can stay.
+   - To undo, as long as the Render service has not been deleted: resume it (Settings → Resume Web Service), then point the two records back at Render (`A @ 216.24.57.1` and `CNAME www psc-web-services.onrender.com`, DNS only). The ingress rules can stay.
 5. **Clean up.**
-   - Render: suspend `psc-web-services` (Settings → Suspend) on 2026-12-15 or later, not before: until then some resolvers can still send visitors there. Delete it after a few quiet days.
-   - DNS: `ftp` (a CNAME to the apex, left over from SiteGround) and `ssh` came across as they were. Delete each one once you know nothing uses it.
+   - Render: `psc-web-services` was suspended on 2026-12-21. It had to stay up until 2026-12-15, while some resolvers could still send visitors there. Still to do: delete it after a few quiet days (Settings → Delete Web Service). Deleting is permanent and ends the undo in step 4.
+   - DNS: `ftp`, a CNAME to the apex left over from SiteGround, was deleted on 2026-12-12. Cloudflare had flagged it as exposing an address behind a proxied record. `ssh` came across as it was and is kept for now; delete it once you know nothing uses it.
 
 ---
 
