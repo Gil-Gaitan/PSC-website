@@ -10,6 +10,7 @@ APPS = [
         "technologies": ["Python", "Flask", "YouTube API"],
         "url": "/dropabeat",
         "internal": True,  # Flag to indicate this is an internal route vs external URL
-        "screenshot": "/static/images/dropabeat-screenshot.png",
+        "screenshot": "/static/images/dropabeat-screenshot.jpg",
+        "screenshot_size": (561, 586),
     },
 ]

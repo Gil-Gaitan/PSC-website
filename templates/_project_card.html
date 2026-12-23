@@ -22,7 +22,13 @@
     href="{{ project.url }}"
     {% if not project.internal %}target="_blank" rel="noopener noreferrer"{% endif %}
   >
-    <img class="project-shot" src="{{ project.screenshot }}" alt="{{ project.name }} screenshot" />
+    <img
+      class="project-shot"
+      src="{{ project.screenshot }}"
+      alt="{{ project.name }} screenshot"
+      loading="lazy"
+      {% if project.screenshot_size %}width="{{ project.screenshot_size[0] }}" height="{{ project.screenshot_size[1] }}"{% endif %}
+    />
   </a>
   {% endif %}
 

@@ -18,7 +18,7 @@ browser ──HTTPS──► Cloudflare ──tunnel──► cloudflared on g-u
 | Tunnel | `antdunks`, shared with antdunks and Drop Your Beat |
 | Address | `https://www.plantseedscook.com`. `app.py` redirects the bare domain there. |
 | Data | None. Pages come from `content/*.py` and `templates/`, so there is nothing to back up. |
-| Cloudflare | SSL/TLS → Edge Certificates → **Always Use HTTPS** is on, because the app speaks plain HTTP behind the tunnel. Caching → Configuration → **Browser Cache TTL** is "Respect Existing Headers", so the app's `no-cache` on CSS, JS and images reaches browsers and a deploy shows on the next page load. |
+| Cloudflare | SSL/TLS → Edge Certificates → **Always Use HTTPS** is on, because the app speaks plain HTTP behind the tunnel. Caching → Configuration → **Browser Cache TTL** is "Respect Existing Headers", so the app's own headers reach browsers: `no-cache` on CSS and JS, so a deploy shows on the next page load, and one day on images. Give a changed image a new file name to show it sooner. |
 
 ---
 
