@@ -514,6 +514,8 @@
     let player = null;
     let playerReady = false;
     let trackMetadata = {};
+    const metadataRequests = {};
+    const trackRows = {};
 
     // DOM Elements
     const dropButton = document.getElementById('dropButton');
@@ -590,22 +592,27 @@
       }
     }
 
-    async function fetchMetadata(videoId) {
-      if (trackMetadata[videoId]) {
-        return trackMetadata[videoId];
+    // One lookup per video, whether or not it works. A failed one keeps the fallback title.
+    function fetchMetadata(videoId) {
+      if (!metadataRequests[videoId]) {
+        metadataRequests[videoId] = requestMetadata(videoId).then((metadata) => {
+          trackMetadata[videoId] = metadata;
+          return metadata;
+        });
       }
+      return metadataRequests[videoId];
+    }
 
+    async function requestMetadata(videoId) {
       try {
         const url = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
         const response = await fetch(url);
         const data = await response.json();
 
-        trackMetadata[videoId] = {
+        return {
           title: data.title || 'Unknown Track',
           artist: data.author_name || 'Unknown Artist'
         };
-
-        return trackMetadata[videoId];
       } catch (error) {
         console.error('Failed to fetch metadata:', error);
         return {
@@ -624,13 +631,10 @@
       player.loadVideoById(videoId);
 
       // Fetch metadata
-      const metadata = await fetchMetadata(videoId);
+      await fetchMetadata(videoId);
       if (currentTrackId === videoId) {
         updateNowPlaying(videoId, 'playing');
       }
-
-      // Update track list item
-      renderTrackList();
     }
 
     function playRandomTrack() {
@@ -648,47 +652,51 @@
         nowPlaying.innerHTML = '<p class="loading-text">loading...</p>';
       } else if (state === 'playing' && videoId) {
         const metadata = trackMetadata[videoId] || { title: videoId, artist: 'Unknown Artist' };
-        nowPlaying.innerHTML = `
-                  <div class="track-info">
-                      <p class="track-title">${metadata.title}</p>
-                      <p class="track-artist">${metadata.artist}</p>
-                  </div>
-              `;
+        const info = document.createElement('div');
+        info.className = 'track-info';
+        info.append(
+          textElement('p', 'track-title', metadata.title),
+          textElement('p', 'track-artist', metadata.artist)
+        );
+        nowPlaying.replaceChildren(info);
       }
-      // Update track list
-      renderTrackList();
+      markPlayingTrack();
     }
 
-    async function renderTrackList() {
-      trackList.innerHTML = '';
+    // Titles come from YouTube, so they go on the page as text, never as HTML.
+    function textElement(tagName, className, text) {
+      const element = document.createElement(tagName);
+      element.className = className;
+      element.textContent = text;
+      return element;
+    }
 
+    function markPlayingTrack() {
       for (const videoId of tracks) {
-        const li = document.createElement('li');
-        li.className = 'track-item' + (currentTrackId === videoId ? ' playing' : '');
+        trackRows[videoId].classList.toggle('playing', currentTrackId === videoId);
+      }
+    }
 
-        const metadata = trackMetadata[videoId];
-        const title = metadata ? metadata.title : videoId;
-        const artist = metadata ? metadata.artist : 'Loading...';
+    function renderTrackList() {
+      for (const videoId of tracks) {
+        const item = document.createElement('li');
+        item.className = 'track-item';
 
-        li.innerHTML = `
-                  <div class="track-content">
-                      <span class="track-name">${title}</span>
-                      <span class="track-artist-small">${artist}</span>
-                  </div>
-              `;
+        const content = document.createElement('div');
+        content.className = 'track-content';
+        const title = textElement('span', 'track-name', videoId);
+        const artist = textElement('span', 'track-artist-small', 'Loading...');
+        content.append(title, artist);
+        content.addEventListener('click', () => playTrack(videoId));
 
-        li.querySelector('.track-content').addEventListener('click', () => {
-          playTrack(videoId);
+        item.append(content);
+        trackList.append(item);
+        trackRows[videoId] = item;
+
+        fetchMetadata(videoId).then((metadata) => {
+          title.textContent = metadata.title;
+          artist.textContent = metadata.artist;
         });
-
-        trackList.appendChild(li);
-
-        // Fetch metadata
-        if (!metadata) {
-          fetchMetadata(videoId).then(() => {
-            renderTrackList();
-          });
-        }
       }
     }
 
