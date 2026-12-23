@@ -1,6 +1,7 @@
-{% extends "base.html" %} {% block meta_description %}Plant Seeds Cook — the
-people behind the workshop.{% endblock %} {% block title %}The Team - Plant
-Seeds Cook{% endblock %} {% block content %}
+{% extends "base.html" %}
+{% block meta_description %}Plant Seeds Cook — the people behind the workshop.{% endblock %}
+{% block title %}The Team - Plant Seeds Cook{% endblock %}
+{% block content %}
 <section id="team" class="team">
   <div class="container">
     <h2>The Team</h2>
@@ -24,8 +25,8 @@ Seeds Cook{% endblock %} {% block content %}
         {% endif %}
         {% if member.github or member.linkedin %}
         <div class="member-links">
-          {% if member.github %}<a href="{{ member.github }}" target="_blank">GitHub</a>{% endif %}
-          {% if member.linkedin %}<a href="{{ member.linkedin }}" target="_blank">LinkedIn</a>{% endif %}
+          {% if member.github %}<a href="{{ member.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>{% endif %}
+          {% if member.linkedin %}<a href="{{ member.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>{% endif %}
         </div>
         {% endif %}
       </div>
