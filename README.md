@@ -66,6 +66,15 @@ source venv/bin/activate
 python run_dev.py
 ```
 
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+GitHub Actions runs the tests and builds the Docker image on every pull request.
+
 ### Docker (Optional)
 
 ```bash
