@@ -9,6 +9,9 @@ __pycache__
 *.pyc
 docs
 scripts
+.github
+tests
+requirements-dev.txt
 Dockerfile
 docker-compose.yml
 *.md
