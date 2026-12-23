@@ -1,5 +1,8 @@
 """
 Projects data
+
+"screenshot_size" is the image file's width and height in pixels. The browser uses it
+to hold the space before the image loads. Screenshots show at most 600px wide.
 """
 
 PROJECTS = [
@@ -16,6 +19,7 @@ PROJECTS = [
         ],
         "url": "https://antdunks.com/",
         "screenshot": "/static/images/antdunks-screenshot.png",
+        "screenshot_size": (833, 978),
         "featured": True,
     },
     {
@@ -56,7 +60,8 @@ PROJECTS = [
             "Fable",
         ],
         "url": "https://dropyourbeat.com",
-        "screenshot": "/static/images/dropyourbeat.png",
+        "screenshot": "/static/images/dropyourbeat.jpg",
+        "screenshot_size": (1134, 1022),
         "featured": True,
     },
 ]

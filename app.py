@@ -10,6 +10,10 @@ app = Flask(__name__, static_folder="static", static_url_path="/static")
 APEX_HOST = "plantseedscook.com"
 CANONICAL_ORIGIN = "https://www.plantseedscook.com"
 
+# Images rarely change, so browsers and Cloudflare may keep them for a day.
+# CSS and JS keep Flask's default (revalidate), so a deploy shows on the next load.
+IMAGE_CACHE_CONTROL = "public, max-age=86400"
+
 
 @app.before_request
 def redirect_apex_to_www():
@@ -17,6 +21,13 @@ def redirect_apex_to_www():
         query = request.query_string.decode()
         target = CANONICAL_ORIGIN + request.path + ("?" + query if query else "")
         return redirect(target, code=301)
+
+
+@app.after_request
+def cache_images(response):
+    if response.status_code == 200 and request.path.startswith("/static/images/"):
+        response.headers["Cache-Control"] = IMAGE_CACHE_CONTROL
+    return response
 
 
 @app.route("/")
